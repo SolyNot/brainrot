@@ -1,76 +1,129 @@
-local Players = game:GetService("Players")
-local SoundService = game:GetService("SoundService")
-local UIS = game:GetService("UserInputService")
+local Players = game:GetService("Players");
+local SoundService = game:GetService("SoundService");
+local UIS = game:GetService("UserInputService");
+local CoreGui = game:GetService("CoreGui");
 
-local lp = Players.LocalPlayer
+local lp = Players.LocalPlayer;
 
-if not (getcustomasset and writefile and isfile) then
-    lp:Kick("Your executor is not supported!")
-end
+--// executor validation
+local function checkEnv()
+    if typeof(getcustomasset) ~= "function"
+    or typeof(writefile) ~= "function"
+    or typeof(isfile) ~= "function" then
+        return false;
+    end;
+    return true;
+end;
 
-local gui = Instance.new("ScreenGui", game:GetService("CoreGui"))
+if not checkEnv() then
+    warn("Unsupported executor");
+    return;
+end;
 
-local txt = Instance.new("TextLabel")
-txt.Size = UDim2.fromScale(0.4, 0.08)
-txt.Position = UDim2.fromScale(0.3, 0.45)
-txt.TextScaled = true
-txt.Text = "Preparing download..."
-txt.Parent = gui
+--// gui
+local function createGui()
+    local gui = Instance.new("ScreenGui");
+    gui.Name = "BrainrotGui";
+    gui.ResetOnSpawn = false;
+    gui.Parent = CoreGui;
 
-if not isfile("brainrot.mp3") then
-    txt.Text = "Downloading..."
+    local txt = Instance.new("TextLabel");
+    txt.Size = UDim2.fromScale(0.4, 0.08);
+    txt.Position = UDim2.fromScale(0.3, 0.45);
+    txt.TextScaled = true;
+    txt.BackgroundTransparency = 0.3;
+    txt.Text = "Initializing...";
+    txt.Parent = gui;
 
-    local data
-    local done = false
+    return gui, txt;
+end;
 
-    task.spawn(function()
-        data = game:HttpGet("https://github.com/SolyNot/brainrot/raw/refs/heads/main/brainrot.mp3", true)
-        done = true
-    end)
+--// download with timeout + validation
+local function downloadFile(url, path, timeout)
+    if isfile(path) then
+        return true, readfile(path);
+    end;
 
-    local t = 0
-    while not done do
-        task.wait(0.1)
-        t += 0.1
+    local data;
+    local success = false;
+    local start = os.clock();
 
-        txt.Text = ("Downloading... %d KB"):format(math.floor(t * 120))
+    local thread = task.spawn(function()
+        local ok, res = pcall(function()
+            return game:HttpGet(url, true);
+        end);
 
-        if t > 15 then
-            lp:Kick("Download timeout!")
-            return
-        end
-    end
+        if ok and res and #res > 0 then
+            data = res;
+            success = true;
+        end;
+    end);
 
-    writefile("brainrot.mp3", data)
+    while task.wait(0.1) do
+        if success then
+            writefile(path, data);
+            return true, data;
+        end;
 
-    local sizeKB = math.floor(#data / 1024)
-    txt.Text = ("Download finished (%d KB)"):format(sizeKB)
-    task.wait(1)
-end
+        if os.clock() - start > timeout then
+            return false, "timeout";
+        end;
+    end;
+end;
 
-txt:Destroy()
+--// sound setup
+local function createSound(id, volume, looped)
+    local s = Instance.new("Sound");
+    s.SoundId = id;
+    s.Volume = volume or 1;
+    s.Looped = looped or false;
+    s.Parent = SoundService;
+    return s;
+end;
 
-local brainrottext = Instance.new("TextLabel")
-brainrottext.Size = UDim2.fromScale(0.4, 0.08)
-brainrottext.Position = UDim2.fromScale(0.3, 0)
-brainrottext.BackgroundTransparency = 1
-brainrottext.TextScaled = true
-brainrottext.RichText = true
-brainrottext.Text = "Say NOOB = BAN \nNO ONE IS GOOD ENOUGH TO SUPERCHAT"
-brainrottext.Parent = gui
+--// main
+local gui, txt = createGui();
 
-local music = Instance.new("Sound")
-music.SoundId = getcustomasset("brainrot.mp3")
-music.Volume = 1
-music.Looped = true
-music.Parent = SoundService
-music:Play()
+local url = "https://github.com/SolyNot/brainrot/raw/refs/heads/main/brainrot.mp3";
+local path = "brainrot.mp3";
 
-local key = Instance.new("Sound")
-key.SoundId = "rbxassetid://9116156872"
-key.Volume = 2
-key.Parent = SoundService
+txt.Text = "Downloading...";
 
-UIS.InputBegan:Connect(function(_, e)
-    key:Play()
-end)
+local ok, result = downloadFile(url, path, 15);
+
+if not ok then
+    txt.Text = "Download failed: " .. tostring(result);
+    task.wait(2);
+    gui:Destroy();
+    return;
+end;
+
+local sizeKB = math.floor(#result / 1024);
+txt.Text = ("Downloaded (%d KB)"):format(sizeKB);
+task.wait(1);
+txt:Destroy();
+
+--// banner
+local banner = Instance.new("TextLabel");
+banner.Size = UDim2.fromScale(0.4, 0.08);
+banner.Position = UDim2.fromScale(0.3, 0);
+banner.BackgroundTransparency = 1;
+banner.TextScaled = true;
+banner.RichText = true;
+banner.Text = "Say NOOB = BAN\nNO ONE IS GOOD ENOUGH TO SUPERCHAT";
+banner.Parent = gui;
+
+--// audio
+local music = createSound(getcustomasset(path), 1, true);
+music:Play();
+
+local key = createSound("rbxassetid://9116156872", 1.5, false);
+
+--// input handling (filtered)
+UIS.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return; end;
+
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        key:Play();
+    end;
+end);
