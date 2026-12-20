@@ -31,7 +31,9 @@ end;
 
 local function loopTween(instance, duration, goal)
     local info = TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true);
-    TweenService:Create(instance, info, goal):Play();
+    local tween = TweenService:Create(instance, info, goal);
+    tween:Play();
+    return tween;
 end;
 
 local function setLine(text)
@@ -67,13 +69,22 @@ function Banner.init(gui)
         Parent = gui;
     });
 
-    loopTween(title, 0.6, {Rotation = 2});
-    loopTween(titleScale, 0.3, {Scale = 1.08});
-    loopTween(gradient, 0.8, {Offset = Vector2.new(0.4, 0)});
+    -- these repeat forever, so stop them with the gui
+    local tweens = {
+        loopTween(title, 0.6, {Rotation = 2}),
+        loopTween(titleScale, 0.3, {Scale = 1.08}),
+        loopTween(gradient, 0.8, {Offset = Vector2.new(0.4, 0)}),
+    };
+
+    gui.Destroying:Connect(function()
+        for _, tween in tweens do
+            tween:Cancel();
+        end;
+    end);
 
     task.spawn(function()
         local nextLine = Util.shuffled(Texts.BannerLines);
-        while true do
+        while gui.Parent do
             if os.clock() >= holdUntil then
                 setLine(nextLine());
             end;

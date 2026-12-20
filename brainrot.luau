@@ -18,7 +18,7 @@ if not checkEnv() then
 end;
 
 --// modules
-local MODULE_URL = "https://raw.githubusercontent.com/SolyNot/brainrot/main/%s.luau";
+local MODULE_URL = "https://raw.githubusercontent.com/SolyNot/brainrot/main/modules/%s.luau";
 local modules = {};
 
 local function import(name)
@@ -61,6 +61,12 @@ local Music = import("Music");
 local rng = Random.new();
 
 --// gui
+-- running again replaces the old copy (its Destroying handler cleans up the rest)
+local oldGui = gethui():FindFirstChild("BrainrotGui");
+if oldGui then
+    oldGui:Destroy();
+end;
+
 local gui = Util.create("ScreenGui", {
     Name = "BrainrotGui";
     ResetOnSpawn = false;
@@ -79,6 +85,14 @@ local status = Util.create("TextLabel", {
 });
 
 local music, musicError = Music.load();
+
+-- replaced by a newer run while downloading
+if not gui.Parent then
+    if music then
+        music:Destroy();
+    end;
+    return;
+end;
 
 if not music then
     status.Text = tostring(musicError);
@@ -121,7 +135,18 @@ local nextSuperchat = Util.shuffled(Texts.SuperchatMessages);
 local nextSuperchatReaction = Util.shuffled(Texts.SuperchatReactions);
 
 --// viewers
+-- only remember recent bans, older ones are off screen anyway
 local banned = {};
+local banOrder = {};
+
+local function ban(name)
+    banned[name] = true;
+    table.insert(banOrder, name);
+
+    if #banOrder > Config.MaxMessages then
+        banned[table.remove(banOrder, 1)] = nil;
+    end;
+end;
 
 local function getViewer()
     local name;
@@ -143,7 +168,7 @@ end;
 local function sayNoob()
     local name = getViewer();
     local deleteMessage = Chat.send(name, nextNoob());
-    banned[name] = true;
+    ban(name);
 
     task.delay(Config.BanDelay, function()
         deleteMessage();
@@ -197,7 +222,7 @@ local function runEvent()
 end;
 
 task.spawn(function()
-    while true do
+    while gui.Parent do
         if #queue == 0 then
             runEvent();
         end;
@@ -212,10 +237,19 @@ task.spawn(function()
 end);
 
 --// input handling (filtered)
-UIS.InputBegan:Connect(function(input, gameProcessed)
+local inputConnection = UIS.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return; end;
 
     if input.UserInputType == Enum.UserInputType.Keyboard then
         keySound:Play();
     end;
+end);
+
+--// cleanup
+gui.Destroying:Connect(function()
+    inputConnection:Disconnect();
+    music:Destroy();
+    keySound:Destroy();
+    superchatSound:Destroy();
+    banSound:Destroy();
 end);

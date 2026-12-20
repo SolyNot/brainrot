@@ -27,8 +27,8 @@ local messageCount = 0;
 -- same name always gets the same color
 local function getColor(name)
     local sum = 0;
-    for _, byte in {name:byte(1, -1)} do
-        sum += byte;
+    for i = 1, #name do
+        sum += name:byte(i);
     end;
     return NAME_COLORS[sum % #NAME_COLORS + 1];
 end;
