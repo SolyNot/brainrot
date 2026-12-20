@@ -1,60 +1,28 @@
-# 🔴 LIVE 24/7 🔴 YouTube Short Content Farm Livestream Simulator (NOT CLICKBAIT) (GONE WRONG) (2 AM)
+# YouTube Short Content Farm Livestream Simulator
 
-This script is designed to emulate the chaotic, high-energy🥰🥰🥰🥰🥰🥰🥰🥰🥰.
+This script is designed to emulate the chaotic, high-energy, fast-paced, immersive, dynamic, vibrant, engaging, seamless, ever-evolving, cutting-edge, community-driven, authentic, multifaceted, unparalleled🥰🥰🥰🥰🥰🥰🥰🥰🥰.
 
-## 🚨 SAY NOOB = BAN 🚨
+This is not just a script, this is a state-of-the-art, next-generation, AI-powered experience that redefines the way you think about watching people get banned for saying noob. It's a testament to innovation, a celebration of community, and a bold step toward the future of🚀🚀🚀🚀🚀🚀🚀
 
-99% OF PEOPLE CAN'T READ THIS README. ONLY LEGENDS MAKE IT TO THE END. 🫵😱
-
-## 💯 HOW TO GO LIVE (100% WORKING NO VIRUS 2026) 💯
-
-Paste this into your executor. Like = 1 extra FPS.
+run this in ur executor
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/SolyNot/brainrot/main/brainrot.luau"))()
 ```
 
-Your executor needs `getcustomasset`, `loadstring`, `writefile`, `readfile`, `isfile` and `gethui`. If it doesn't, you get `Unsupported executor` and the stream is cancelled 😭😭😭
+if it says Unsupported executor then ur executor doesnt have getcustomasset, loadstring, writefile, readfile, isfile or gethui. get a better one idk
 
-## 🔥 WHAT YOU GET (INSANE) 🔥
+what it does
+- plays brainrot.mp3 on loop (downloads it the first time then keeps it)
+- fake live chat with fake people saying stupid stuff
+- someone says noob = BANNED. its fake viewers getting banned not real people relax
+- superchats for $0.01 and half a sandwich
+- big wobbly SAY NOOB = BAN at the top
+- keyboard sounds when u type
+- works on phone tablet pc whatever
 
-- 🎵 brainrot.mp3 on loop (downloaded once, saved forever, just like your mom's facebook photos)
-- 💬 Fake live chat with 100% real fake viewers like `SkibidiDentist420` and `GrandmaSlayer67`
-- 🔨 Say noob? BANNED. (it's a made-up viewer. nobody real gets banned. calm down)
-- 💸 Superchats worth `half a sandwich` and `mom's credit card`
-- 📢 Banner that wobbles harder than my grades
-- ⌨️ Keyboard sounds so the stream feels like the streamer is doing something
-- 📱 Works on phone, tablet AND desktop (microwave not tested)
+sometimes the streamer's AI takes over the stream and u get kicked from the game. its rare. dont cry about it
 
-Everything happens only on YOUR screen. No other players, no game remotes, no data collected, no gameplay advantage. Just vibes. 🥰
+all of this is only on ur screen btw. doesnt touch other players or remotes or anything
 
-## 📁 FILES (ORGANIZED FOR ONCE) 📁
-
-```
-brainrot.luau    the stream itself (run this one)
-brainrot.mp3     the song that lives in your head rent free
-modules/
-    Config       chances, timers, sounds, music settings
-    Texts        every chat message, name and reaction
-    Util         helpers
-    Banner       the wobbly SAY NOOB = BAN title
-    Popup        BANNED and THANKS FOR SUPERCHAT popups
-    Chat         the live chat
-    Music        downloads and plays brainrot.mp3
-```
-
-Want more bans? Raise `NoobChance` in `modules/Config.luau`. Want more chat? Add lines to `modules/Texts.luau`. You are now the streamer. 🎤
-
-## ❓ FAQ ❓
-
-**Is this live??** no its a recording
-
-**Then how did it read my message** it didn't
-
-**I ran it twice and nothing broke??** the old stream gets replaced automatically. no double music. W
-
-**It says `[brainrot] module ... was not found`** GitHub is still thinking. wait 5 minutes and touch grass
-
----
-
-🔔 SUB OR YOUR PILLOW IS WARM TONIGHT 🔔
+wanna change the chances or the chat messages? fork it and edit modules/Config.luau and modules/Texts.luau, then change MODULE_URL in brainrot.luau to ur fork
