@@ -1,18 +1,15 @@
-local Players = game:GetService("Players");
-local SoundService = game:GetService("SoundService");
+--// YouTube Short Content Farm Livestream Simulator
 local UIS = game:GetService("UserInputService");
-local CoreGui = game:GetService("CoreGui");
-
-local lp = Players.LocalPlayer;
+local SoundService = game:GetService("SoundService");
 
 --// executor validation
 local function checkEnv()
-    if typeof(getcustomasset) ~= "function"
-    or typeof(writefile) ~= "function"
-    or typeof(isfile) ~= "function" then
-        return false;
-    end;
-    return true;
+    return typeof(getcustomasset) == "function"
+        and typeof(loadstring) == "function"
+        and typeof(writefile) == "function"
+        and typeof(readfile) == "function"
+        and typeof(isfile) == "function"
+        and typeof(gethui) == "function";
 end;
 
 if not checkEnv() then
@@ -20,110 +17,205 @@ if not checkEnv() then
     return;
 end;
 
---// gui
-local function createGui()
-    local gui = Instance.new("ScreenGui");
-    gui.Name = "BrainrotGui";
-    gui.ResetOnSpawn = false;
-    gui.Parent = CoreGui;
+--// modules
+local MODULE_URL = "https://raw.githubusercontent.com/SolyNot/brainrot/main/%s.luau";
+local modules = {};
 
-    local txt = Instance.new("TextLabel");
-    txt.Size = UDim2.fromScale(0.4, 0.08);
-    txt.Position = UDim2.fromScale(0.3, 0.45);
-    txt.TextScaled = true;
-    txt.BackgroundTransparency = 0.3;
-    txt.Text = "Initializing...";
-    txt.Parent = gui;
-
-    return gui, txt;
-end;
-
---// download with timeout + validation
-local function downloadFile(url, path, timeout)
-    if isfile(path) then
-        return true, readfile(path);
+local function import(name)
+    if modules[name] ~= nil then
+        return modules[name];
     end;
 
-    local data;
-    local success = false;
-    local start = os.clock();
-
-    local thread = task.spawn(function()
-        local ok, res = pcall(function()
-            return game:HttpGet(url, true);
-        end);
-
-        if ok and res and #res > 0 then
-            data = res;
-            success = true;
-        end;
+    local ok, source = pcall(function()
+        return game:HttpGet(MODULE_URL:format(name), true);
     end);
-
-    while task.wait(0.1) do
-        if success then
-            writefile(path, data);
-            return true, data;
-        end;
-
-        if os.clock() - start > timeout then
-            return false, "timeout";
-        end;
+    if not ok then
+        error(("[brainrot] could not download module %s: %s"):format(name, tostring(source)), 0);
     end;
+    if type(source) ~= "string" or source:sub(1, 4) == "404:" then
+        error(("[brainrot] module %s was not found at %s"):format(name, MODULE_URL:format(name)), 0);
+    end;
+
+    local module, compileError = loadstring(source, "@" .. name);
+    if not module then
+        error(("[brainrot] could not compile module %s: %s"):format(name, tostring(compileError)), 0);
+    end;
+
+    local ran, result = pcall(module, import);
+    if not ran then
+        error(("[brainrot] module %s failed to load: %s"):format(name, tostring(result)), 0);
+    end;
+
+    modules[name] = result;
+    return result;
 end;
 
---// sound setup
-local function createSound(id, volume, looped)
-    local s = Instance.new("Sound");
-    s.SoundId = id;
-    s.Volume = volume or 1;
-    s.Looped = looped or false;
-    s.Parent = SoundService;
-    return s;
-end;
+local Config = import("Config");
+local Texts = import("Texts");
+local Util = import("Util");
+local Banner = import("Banner");
+local Popup = import("Popup");
+local Chat = import("Chat");
+local Music = import("Music");
 
---// main
-local gui, txt = createGui();
+local rng = Random.new();
 
-local url = "https://github.com/SolyNot/brainrot/raw/refs/heads/main/brainrot.mp3";
-local path = "brainrot.mp3";
+--// gui
+local gui = Util.create("ScreenGui", {
+    Name = "BrainrotGui";
+    ResetOnSpawn = false;
+    Parent = gethui();
+});
 
-txt.Text = "Downloading...";
+--// music
+local status = Util.create("TextLabel", {
+    Name = "Status";
+    Size = UDim2.fromScale(0.4, 0.08);
+    Position = UDim2.fromScale(0.3, 0.45);
+    BackgroundTransparency = 0.3;
+    TextScaled = true;
+    Text = "Downloading...";
+    Parent = gui;
+});
 
-local ok, result = downloadFile(url, path, 15);
+local music, musicError = Music.load();
 
-if not ok then
-    txt.Text = "Download failed: " .. tostring(result);
+if not music then
+    status.Text = tostring(musicError);
     task.wait(2);
     gui:Destroy();
     return;
 end;
 
-local sizeKB = math.floor(#result / 1024);
-txt.Text = ("Downloaded (%d KB)"):format(sizeKB);
-task.wait(1);
-txt:Destroy();
-
---// banner
-local banner = Instance.new("TextLabel");
-banner.Size = UDim2.fromScale(0.4, 0.08);
-banner.Position = UDim2.fromScale(0.3, 0);
-banner.BackgroundTransparency = 1;
-banner.TextScaled = true;
-banner.RichText = true;
-banner.Text = "Say NOOB = BAN\nNO ONE IS GOOD ENOUGH TO SUPERCHAT";
-banner.Parent = gui;
-
---// audio
-local music = createSound(getcustomasset(path), 1, true);
+status:Destroy();
 music:Play();
 
-local key = createSound("rbxassetid://9116156872", 1.5, false);
+Banner.init(gui);
+Chat.init(gui);
+
+local banPopup = Popup.new(gui, "BanPopup", 0.22, Color3.fromRGB(200, 30, 30));
+local superchatPopup = Popup.new(gui, "SuperchatPopup", 0.32, Color3.fromRGB(230, 150, 0));
+
+--// audio
+local function createSound(name)
+    local sound = Config.Sounds[name];
+    return Util.create("Sound", {
+        Name = name .. "Sound";
+        SoundId = sound.Id;
+        Volume = sound.Volume;
+        Parent = SoundService;
+    });
+end;
+
+local keySound = createSound("Key");
+local superchatSound = createSound("Superchat");
+local banSound = createSound("Ban");
+
+--// text
+local nextMessage = Util.shuffled(Texts.Messages);
+local nextConversation = Util.shuffled(Texts.Conversations);
+local nextNoob = Util.shuffled(Texts.NoobMessages);
+local nextBanReaction = Util.shuffled(Texts.BanReactions);
+local nextAmount = Util.shuffled(Texts.SuperchatAmounts);
+local nextSuperchat = Util.shuffled(Texts.SuperchatMessages);
+local nextSuperchatReaction = Util.shuffled(Texts.SuperchatReactions);
+
+--// viewers
+local banned = {};
+
+local function getViewer()
+    local name;
+    repeat
+        local first = Texts.NameStart[math.random(#Texts.NameStart)];
+        local last = Texts.NameEnd[math.random(#Texts.NameEnd)];
+        name = first .. last .. math.random(1, 999);
+    until not banned[name];
+    return name;
+end;
+
+--// events
+local queue = {};
+
+local function queueLine(text, name)
+    table.insert(queue, {Name = name or getViewer(); Text = text});
+end;
+
+local function sayNoob()
+    local name = getViewer();
+    local deleteMessage = Chat.send(name, nextNoob());
+    banned[name] = true;
+
+    task.delay(Config.BanDelay, function()
+        deleteMessage();
+        banSound:Play();
+        banPopup:show(Texts.Ban:format(name));
+        queueLine(nextBanReaction());
+        queueLine(nextBanReaction());
+    end);
+end;
+
+local function sendSuperchat()
+    local name = getViewer();
+    Chat.superchat(name, nextAmount(), nextSuperchat());
+
+    superchatSound:Play();
+    superchatPopup:show(Texts.Superchat:format(name));
+    Banner.announce(Texts.BannerSuperchat);
+
+    queueLine(nextSuperchatReaction());
+    queueLine(nextSuperchatReaction());
+end;
+
+local function startConversation()
+    local speakers = {};
+
+    for _, line in nextConversation() do
+        local speaker, text = line[1], line[2];
+        speakers[speaker] = speakers[speaker] or getViewer();
+        queueLine(text, speakers[speaker]);
+    end;
+end;
+
+local function runEvent()
+    local roll = math.random();
+
+    if roll < Config.NoobChance then
+        return sayNoob();
+    end;
+    roll -= Config.NoobChance;
+
+    if roll < Config.SuperchatChance then
+        return sendSuperchat();
+    end;
+    roll -= Config.SuperchatChance;
+
+    if roll < Config.ConversationChance then
+        startConversation();
+    else
+        queueLine(nextMessage());
+    end;
+end;
+
+task.spawn(function()
+    while true do
+        if #queue == 0 then
+            runEvent();
+        end;
+
+        local line = table.remove(queue, 1);
+        if line then
+            Chat.send(line.Name, line.Text);
+        end;
+
+        task.wait(rng:NextNumber(Config.MessageDelay.Min, Config.MessageDelay.Max));
+    end;
+end);
 
 --// input handling (filtered)
 UIS.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return; end;
 
     if input.UserInputType == Enum.UserInputType.Keyboard then
-        key:Play();
+        keySound:Play();
     end;
 end);
