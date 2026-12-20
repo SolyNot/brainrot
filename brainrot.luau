@@ -57,11 +57,11 @@ local Banner = import("Banner");
 local Popup = import("Popup");
 local Chat = import("Chat");
 local Music = import("Music");
+local Takeover = import("Takeover");
 
 local rng = Random.new();
 
 --// gui
--- running again replaces the old copy (its Destroying handler cleans up the rest)
 local oldGui = gethui():FindFirstChild("BrainrotGui");
 if oldGui then
     oldGui:Destroy();
@@ -86,7 +86,6 @@ local status = Util.create("TextLabel", {
 
 local music, musicError = Music.load();
 
--- replaced by a newer run while downloading
 if not gui.Parent then
     if music then
         music:Destroy();
@@ -124,6 +123,7 @@ end;
 local keySound = createSound("Key");
 local superchatSound = createSound("Superchat");
 local banSound = createSound("Ban");
+local alertSound = createSound("Alert");
 
 --// text
 local nextMessage = Util.shuffled(Texts.Messages);
@@ -133,9 +133,9 @@ local nextBanReaction = Util.shuffled(Texts.BanReactions);
 local nextAmount = Util.shuffled(Texts.SuperchatAmounts);
 local nextSuperchat = Util.shuffled(Texts.SuperchatMessages);
 local nextSuperchatReaction = Util.shuffled(Texts.SuperchatReactions);
+local nextPanic = Util.shuffled(Texts.ClaudePanic);
 
 --// viewers
--- only remember recent bans, older ones are off screen anyway
 local banned = {};
 local banOrder = {};
 
@@ -160,6 +160,7 @@ end;
 
 --// events
 local queue = {};
+local takingOver = false;
 
 local function queueLine(text, name)
     table.insert(queue, {Name = name or getViewer(); Text = text});
@@ -201,6 +202,21 @@ local function startConversation()
     end;
 end;
 
+local function startTakeover()
+    takingOver = true;
+
+    task.spawn(function()
+        Banner.hijack(Texts.Claude, Texts.ClaudeBannerLine);
+        for _ = 1, 3 do
+            queueLine(nextPanic());
+        end;
+
+        Takeover.run(gui, keySound, alertSound);
+        Banner.restore();
+        takingOver = false;
+    end);
+end;
+
 local function runEvent()
     local roll = math.random();
 
@@ -214,6 +230,11 @@ local function runEvent()
     end;
     roll -= Config.SuperchatChance;
 
+    if roll < Config.ClaudeChance then
+        return startTakeover();
+    end;
+    roll -= Config.ClaudeChance;
+
     if roll < Config.ConversationChance then
         startConversation();
     else
@@ -223,7 +244,7 @@ end;
 
 task.spawn(function()
     while gui.Parent do
-        if #queue == 0 then
+        if #queue == 0 and not takingOver then
             runEvent();
         end;
 
@@ -252,4 +273,5 @@ gui.Destroying:Connect(function()
     keySound:Destroy();
     superchatSound:Destroy();
     banSound:Destroy();
+    alertSound:Destroy();
 end);

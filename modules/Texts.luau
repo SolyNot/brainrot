@@ -108,4 +108,17 @@ Texts.SuperchatReactions = {
     "we get it you have a job", "thats like 4 nuggets", "marry me",
 };
 
+Texts.Claude = "You're absolutely right!";
+Texts.ClaudeBannerLine = "CLAUDE HAS ENTERED THE STREAM";
+Texts.Suspended = "Your account has been suspended.";
+
+Texts.ClaudePanic = {
+    "chat why is the banner talking",
+    "streamer is that ur ai??",
+    "he gave claude admin",
+    "bro got vibe coded",
+    "who let the AI cook",
+    "its agreeing with nobody",
+};
+
 return Texts;

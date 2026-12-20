@@ -7,7 +7,7 @@ local Util = import("Util");
 
 local Music = {};
 
--- ID3 tag, or an mp3 frame sync (0xFF then 0xE0+)
+-- ID3 tag or mp3 frame sync
 local function isMp3(data)
     if type(data) ~= "string" or #data < 3 then
         return false;
@@ -59,7 +59,6 @@ local function download(url, timeout)
     return true, result;
 end;
 
--- returns a looped Sound, or nil and the error
 function Music.load()
     if not readSaved(Config.Path) then
         local ok, result = download(Config.Url, Config.Timeout);

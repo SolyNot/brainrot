@@ -13,7 +13,7 @@ local YELLOW = Color3.fromRGB(255, 225, 40);
 
 local Banner = {};
 
-local lineLabel, lineScale;
+local titleLabel, lineLabel, lineScale;
 local holdUntil = 0;
 
 local function createText(props)
@@ -43,7 +43,8 @@ local function setLine(text)
 end;
 
 function Banner.init(gui)
-    local title, titleScale = createText({
+    local titleScale;
+    titleLabel, titleScale = createText({
         Name = "BannerTitle";
         Size = UDim2.fromScale(0.5, 0.09);
         Position = UDim2.fromScale(0.5, 0.05);
@@ -59,7 +60,7 @@ function Banner.init(gui)
             ColorSequenceKeypoint.new(1, RED),
         });
         Offset = Vector2.new(-0.4, 0);
-        Parent = title;
+        Parent = titleLabel;
     });
 
     lineLabel, lineScale = createText({
@@ -69,9 +70,8 @@ function Banner.init(gui)
         Parent = gui;
     });
 
-    -- these repeat forever, so stop them with the gui
     local tweens = {
-        loopTween(title, 0.6, {Rotation = 2}),
+        loopTween(titleLabel, 0.6, {Rotation = 2}),
         loopTween(titleScale, 0.3, {Scale = 1.08}),
         loopTween(gradient, 0.8, {Offset = Vector2.new(0.4, 0)}),
     };
@@ -96,6 +96,22 @@ end;
 function Banner.announce(text)
     holdUntil = os.clock() + Config.BannerTime;
     setLine(text);
+end;
+
+function Banner.hijack(text, line)
+    holdUntil = math.huge;
+
+    for i = 1, 7 do
+        titleLabel.Text = if i % 2 == 0 then Texts.BannerTitle else text;
+        task.wait(0.08);
+    end;
+
+    setLine(line);
+end;
+
+function Banner.restore()
+    titleLabel.Text = Texts.BannerTitle;
+    holdUntil = 0;
 end;
 
 return Banner;
